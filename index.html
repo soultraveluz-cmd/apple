@@ -4,7 +4,11 @@
 <style>html,body{margin:0;height:100%;overflow:hidden}html{background:#111}
 #start{position:fixed;left:24px;right:24px;bottom:40px;z-index:10;font:18px system-ui;padding:16px;border:0;border-radius:14px;background:#b51f24;color:#fff}</style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
-</head><body><button id="start" disabled>Загрузка…</button>
+</head><body><div id="log" style="position:fixed;left:8px;right:8px;top:8px;z-index:20;font:14px monospace;color:#0f0;background:#000a;padding:6px;white-space:pre-wrap">Версия 4</div>
+<script>const logEl=document.getElementById('log'),say=m=>logEl.textContent+='\n'+m;
+addEventListener('error',e=>say('Ошибка: '+(e.message||'файл не загрузился')),true);
+addEventListener('unhandledrejection',e=>say('Ошибка: '+(e.reason&&e.reason.message||e.reason)));</script>
+<button id="start" disabled>Загрузка…</button>
 <script type="module">
 import * as THREE from 'three';
 import 'https://cdn.jsdelivr.net/npm/mind-ar@1.2.5/dist/mindar-image.prod.js';
@@ -102,8 +106,11 @@ anchor.onTargetLost=()=>{voice.pause();talkUntil=0};
 btn.disabled=false;btn.textContent='Оживить яблочко';
 btn.onclick=async()=>{voice.muted=true;voice.play().then(()=>{voice.pause();voice.muted=false}).catch(()=>voice.muted=false);
 btn.textContent='Включаю камеру…';
-try{await ar.start()}catch(e){btn.textContent='Разрешите доступ к камере и обновите страницу';return}
+try{await ar.start()}catch(e){btn.textContent='Разрешите доступ к камере и обновите страницу';say('Камера не запустилась: '+(e&&e.message||e));return}
 btn.remove();
+const v=ar.video;v.style.zIndex='0';renderer.domElement.style.zIndex='1';v.muted=true;v.play().catch(e=>say('Видео: '+e.message));
+const info=document.createElement('div');logEl.appendChild(info);
+setInterval(()=>info.textContent='камера '+v.videoWidth+'x'+v.videoHeight+(v.paused?' пауза':' идёт')+(anchor.group.visible?', картинка найдена':', ищу картинку'),500);
 renderer.setAnimationLoop(t=>{const talking=performance.now()<talkUntil,blink=t%3500<140;
 eyes.forEach(e=>e.scale.y=blink?.08:1.06);glints.forEach(g=>g.visible=!blink);
 lips.visible=!talking;mouth.visible=talking;mouth.scale.y=.2+Math.abs(Math.sin(t*.018))*.6;
